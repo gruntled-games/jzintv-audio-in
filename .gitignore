@@ -1,0 +1,12 @@
+# build output
+/dist/
+/deps/
+/chroma_organ/build/
+/chroma_organ/src/gen_data.asm
+*.o
+*.obj
+/jzintv/bin/*
+!/jzintv/bin/README
+# BIOS files are never part of this repository
+exec.bin
+grom.bin

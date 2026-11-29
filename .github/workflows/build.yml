@@ -1,0 +1,151 @@
+# Builds jzintv-audio-in for Windows, macOS and Linux on every push.
+# Pushing a tag that starts with "r" (r4, r5, ...) also:
+#   - makes a GitHub release with the three downloads attached, and
+#   - uploads them to itch.io, if the BUTLER_API_KEY secret is set.
+# docs/RELEASING.md explains the one-time setup.
+name: build
+
+on:
+  push:
+    branches: [main]
+    tags: ['r*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.platform }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { platform: windows, os: windows-latest, shell: 'msys2 {0}' }
+          - { platform: mac,     os: macos-14,       shell: bash }
+          - { platform: linux,   os: ubuntu-22.04,   shell: bash }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: ${{ matrix.shell }}
+    env:
+      VERSION: ${{ startsWith(github.ref, 'refs/tags/r') && github.ref_name || format('dev-{0}', github.sha) }}
+      REPO_URL: ${{ github.server_url }}/${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up MSYS2 (Windows)
+        if: matrix.platform == 'windows'
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            make zip curl
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+
+      - name: Install build tools (macOS)
+        if: matrix.platform == 'mac'
+        run: brew install cmake ninja || true
+
+      - name: Install build tools and SDL's -dev packages (Linux)
+        if: matrix.platform == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            cmake ninja-build zip \
+            libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev \
+            libxi-dev libxss-dev libxkbcommon-dev libwayland-dev wayland-protocols \
+            libdecor-0-dev libegl1-mesa-dev libgl1-mesa-dev libgles2-mesa-dev \
+            libpulse-dev libasound2-dev libpipewire-0.3-dev \
+            libdbus-1-dev libudev-dev
+
+      - name: Shorten the dev version
+        if: ${{ !startsWith(github.ref, 'refs/tags/r') }}
+        run: echo "VERSION=dev-${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+
+      - name: Cache SDL2
+        uses: actions/cache@v4
+        with:
+          path: deps/sdl2-${{ matrix.platform }}
+          key: sdl2-2.32.10-${{ matrix.platform }}-${{ matrix.os }}-1
+
+      - name: Build
+        run: bash scripts/build.sh
+
+      - name: Package
+        run: bash scripts/package.sh "$VERSION"
+
+      - name: Keep the build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log-${{ matrix.platform }}
+          path: dist/build_log.txt
+          if-no-files-found: ignore
+
+      - name: Upload the download
+        uses: actions/upload-artifact@v4
+        with:
+          name: jzintv-audio-in-${{ matrix.platform }}
+          path: dist/jzintv-audio-in-*-${{ matrix.platform }}.zip
+
+  release:
+    name: GitHub release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/r')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: jzintv-audio-in-*
+          merge-multiple: true
+          path: downloads
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            # a release made on the website first: just attach the downloads
+            gh release upload "$GITHUB_REF_NAME" downloads/*.zip --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$GITHUB_REF_NAME" downloads/*.zip \
+              --repo "$GITHUB_REPOSITORY" --title "jzintv-audio-in $GITHUB_REF_NAME" \
+              --notes "Downloads for Windows, macOS and Linux. You need your own exec.bin and grom.bin: see the README inside."
+          fi
+
+  itch:
+    name: itch.io
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/r')
+    runs-on: ubuntu-latest
+    env:
+      BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+      ITCH_TARGET: ${{ vars.ITCH_USER || 'gruntledgames' }}/${{ vars.ITCH_GAME || 'chroma-organ' }}
+    steps:
+      - name: Skip if itch.io isn't set up
+        if: env.BUTLER_API_KEY == ''
+        run: echo "No BUTLER_API_KEY secret, so nothing goes to itch.io. See docs/RELEASING.md."
+      - uses: actions/download-artifact@v4
+        if: env.BUTLER_API_KEY != ''
+        with:
+          pattern: jzintv-audio-in-*
+          merge-multiple: true
+          path: downloads
+      - name: Push to itch.io
+        if: env.BUTLER_API_KEY != ''
+        run: |
+          curl -fsSL -o butler.zip https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default
+          unzip -q butler.zip -d butler && chmod +x butler/butler
+          butler/butler -V
+          for p in windows mac linux; do
+            z="downloads/jzintv-audio-in-$GITHUB_REF_NAME-$p.zip"
+            mkdir -p "push/$p" && unzip -q "$z" -d "push/$p"
+            butler/butler push "push/$p/jzintv-audio-in-$GITHUB_REF_NAME-$p" \
+              "$ITCH_TARGET:$p" --userversion "$GITHUB_REF_NAME"
+          done

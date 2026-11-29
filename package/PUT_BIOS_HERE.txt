@@ -1,0 +1,11 @@
+Put your Intellivision BIOS files here:
+
+    exec.bin
+    grom.bin
+
+They aren't included with jzintv-audio-in. jzintv-audio-in looks for them in
+this folder (the "rom" folder next to "bin"), and in the folder you start it
+from.
+
+If you unzipped jzintv-audio-in over an existing jzintv folder and your BIOS
+is already in this folder, there's nothing to do.

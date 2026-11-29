@@ -1,0 +1,9 @@
+jzintv-audio-in @VERSION@
+
+Source code, developer notes and new versions:
+    @REPO@
+
+It is jzintv 20200712 with the Audio In patch. jzintv is free software under
+the GNU General Public License, version 2 (see "jzintv-audio-in LICENSE.txt"),
+and so is the patch. If you pass this program on, pass the source on with it,
+or this link.

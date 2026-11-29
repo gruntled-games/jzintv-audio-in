@@ -1,0 +1,32 @@
+##############################################################################
+## subMakefile for audin:  Audio In analyser peripheral ($00C0-$00CF)
+##   Set AUDIN_MACTAP=1 (macOS 14.2+ SDK) or AUDIN_WINLOOP=1 (Windows, MinGW)
+##   to add the "system" source.
+##############################################################################
+
+audin/audin.$(O): audin/audin.c audin/audin.h audin/subMakefile config.h
+audin/audin.$(O): periph/periph.h
+audin/audin_sdl.$(O): audin/audin_sdl.c audin/audin.h audin/subMakefile
+audin/audin_sdl.$(O): config.h sdl_jzintv.h periph/periph.h
+audin/audin_none.$(O): audin/audin_none.c audin/audin.h audin/subMakefile
+
+OBJS      += audin/audin.$(O)
+OBJS_SDL2 += audin/audin_sdl.$(O)
+OBJS_SDL1 += audin/audin_none.$(O)
+OBJS_NULL += audin/audin_none.$(O)
+
+ifeq ($(AUDIN_MACTAP),1)
+CFLAGS    += -DAUDIN_MACTAP
+OBJS_SDL2 += audin/audin_mac.$(O)
+
+audin/audin_mac.$(O): audin/audin_mac.m audin/audin.h audin/subMakefile
+	$(CC_MFILE) -o $@ $(CFLAGS_MFILE) -DAUDIN_MACTAP -fobjc-arc -c $<
+endif
+
+ifeq ($(AUDIN_WINLOOP),1)
+CFLAGS      += -DAUDIN_WINLOOP
+OBJS_SDL2   += audin/audin_win.$(O)
+SDL2_LFLAGS += -lole32
+
+audin/audin_win.$(O): audin/audin_win.c audin/audin.h audin/subMakefile
+endif
