@@ -13,7 +13,7 @@ the Audio In registers at $00C0-$00CF, then checks them:
 The WAV source runs in step with the emulation, so the result is the same
 on every computer. Exit status 0 = pass.
 """
-import os, re, subprocess, sys, tempfile
+import os, re, shutil, subprocess, sys, tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PROG = os.path.abspath(sys.argv[1])
@@ -23,19 +23,22 @@ CART = [os.path.join(ROOT, 'chroma_organ', f) for f in sorted(os.listdir(os.path
 
 SAMPLES, STEP = 24, 25000          # 24 looks, 25,000 instructions apart (about 15 frames)
 
+# Everything goes in one temporary folder and is passed by bare file name:
+# jzintv puts its search folders in front of a path like D:/a/... (which is
+# what Python makes on Windows), and Windows then rejects the result.
 tmp = tempfile.mkdtemp()
-exec_img = os.path.join(tmp, 'exec.bin')
-grom_img = os.path.join(tmp, 'grom.bin')
-with open(exec_img, 'wb') as f:    # $1000: B $1000 (0220 0001), the rest zero
+with open(os.path.join(tmp, 'exec.bin'), 'wb') as f:   # $1000: B $1000 (0220 0001), the rest zero
     f.write(bytes([0x02, 0x20, 0x00, 0x01]) + bytes(8192 - 4))
-with open(grom_img, 'wb') as f:
+with open(os.path.join(tmp, 'grom.bin'), 'wb') as f:
     f.write(bytes(2048))
+shutil.copy(WAV, os.path.join(tmp, 'test.wav'))
+shutil.copy(CART, os.path.join(tmp, 'cart.rom'))
 
 cmds = ''.join('r %d\nm c0 10\n' % STEP for _ in range(SAMPLES)) + 'q\n'
 env = dict(os.environ, SDL_AUDIODRIVER='dummy', SDL_VIDEODRIVER='dummy')
 try:
-    p = subprocess.run([PROG, '-d', '-z1', '--execimg=' + exec_img, '--gromimg=' + grom_img,
-                        '--audio-in=file:' + WAV, CART],
+    p = subprocess.run([PROG, '-d', '-z1', '--execimg=exec.bin', '--gromimg=grom.bin',
+                        '--audio-in=file:test.wav', 'cart.rom'],
                        input=cmds, capture_output=True, text=True, env=env, timeout=300, cwd=tmp)
     out = p.stdout + p.stderr
 except subprocess.TimeoutExpired as e:
