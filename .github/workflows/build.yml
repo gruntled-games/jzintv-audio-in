@@ -97,9 +97,52 @@ jobs:
           name: jzintv-audio-in-${{ matrix.platform }}
           path: dist/jzintv-audio-in-*-${{ matrix.platform }}.zip
 
+  web:
+    name: web (Chroma Organ in the browser)
+    runs-on: ubuntu-24.04
+    env:
+      VERSION: ${{ startsWith(github.ref, 'refs/tags/r') && github.ref_name || 'dev' }}
+      EMSDK_VERSION: 3.1.74
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Shorten the dev version
+        if: ${{ !startsWith(github.ref, 'refs/tags/r') }}
+        run: echo "VERSION=dev-${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+
+      - name: Cache Emscripten
+        uses: actions/cache@v5
+        with:
+          path: ~/emsdk
+          key: emsdk-${{ env.EMSDK_VERSION }}-1
+
+      - name: Install Emscripten
+        run: |
+          [ -d ~/emsdk ] || git clone --depth 1 https://github.com/emscripten-core/emsdk.git ~/emsdk
+          cd ~/emsdk && ./emsdk install "$EMSDK_VERSION" && ./emsdk activate "$EMSDK_VERSION"
+
+      - name: Build
+        run: |
+          source ~/emsdk/emsdk_env.sh
+          bash scripts/build_web.sh "$VERSION"
+
+      - name: Keep the build log
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: build-log-web
+          path: dist/build_log_web.txt
+          if-no-files-found: ignore
+
+      - name: Upload the browser version
+        uses: actions/upload-artifact@v6
+        with:
+          name: jzintv-audio-in-web
+          path: dist/jzintv-audio-in-*-web.zip
+
   release:
     name: GitHub release
-    needs: build
+    needs: [build, web]
     if: startsWith(github.ref, 'refs/tags/r')
     runs-on: ubuntu-latest
     permissions:
@@ -120,12 +163,12 @@ jobs:
           else
             gh release create "$GITHUB_REF_NAME" downloads/*.zip \
               --repo "$GITHUB_REPOSITORY" --title "jzintv-audio-in $GITHUB_REF_NAME" \
-              --notes "Downloads for Windows, macOS and Linux. You need your own exec.bin and grom.bin: see the README inside."
+              --notes "Downloads for Windows, macOS and Linux, and the browser version of Chroma Organ (the -web zip). You need your own exec.bin and grom.bin: see the README inside."
           fi
 
   itch:
     name: itch.io
-    needs: build
+    needs: [build, web]
     if: startsWith(github.ref, 'refs/tags/r')
     runs-on: ubuntu-latest
     env:
@@ -153,3 +196,6 @@ jobs:
             butler/butler push "push/$p/jzintv-audio-in-$GITHUB_REF_NAME-$p" \
               "$ITCH_TARGET:$p" --userversion "$GITHUB_REF_NAME"
           done
+          # the browser version: its zip has index.html at the top
+          mkdir -p push/web && unzip -q "downloads/jzintv-audio-in-$GITHUB_REF_NAME-web.zip" -d push/web
+          butler/butler push push/web "$ITCH_TARGET:web" --userversion "$GITHUB_REF_NAME"

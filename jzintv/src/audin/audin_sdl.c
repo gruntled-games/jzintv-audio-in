@@ -117,6 +117,10 @@ int audin_plat_open(audin_t *a, const char *spec)
     if (a->kind == AUDIN_SYS)
         return audin_win_open(a);
 #endif
+#ifdef __EMSCRIPTEN__
+    if (a->kind == AUDIN_SYS)
+        return audin_web_open(a);
+#endif
     if (!audin_sdl_ready()) return -1;
     if (a->kind == AUDIN_SYS)
     {
@@ -175,6 +179,9 @@ void audin_plat_close(audin_t *a)
 #endif
 #ifdef AUDIN_WINLOOP
     if (a->kind == AUDIN_SYS) { audin_win_stop(); return; }
+#endif
+#ifdef __EMSCRIPTEN__
+    if (a->kind == AUDIN_SYS) { audin_web_stop(); return; }
 #endif
     if (a->plat)
     {

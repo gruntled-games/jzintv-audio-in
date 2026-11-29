@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chroma Organ</title>
+<style>
+  :root { --bg:#14110f; --panel:#221d19; --line:#3a322b; --text:#f3eadb; --dim:#b3a794; --accent:#f2b134; --ok:#7fd47f; --bad:#ff8a7a; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; background:var(--bg); color:var(--text); font:15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 22px; margin: 0 0 2px; letter-spacing: .5px; }
+  .sub { color: var(--dim); margin: 0 0 14px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin-bottom: 14px; }
+  .drop { border: 2px dashed var(--line); border-radius: 10px; padding: 18px; text-align: center; color: var(--dim); }
+  .drop.over { border-color: var(--accent); color: var(--text); }
+  .files { display:flex; gap: 18px; justify-content:center; margin: 10px 0 2px; }
+  .files span::before { content: "○ "; }
+  .files span.ok { color: var(--ok); } .files span.ok::before { content: "● "; }
+  button, label.btn { font: inherit; color: var(--bg); background: var(--accent); border: 0; border-radius: 8px; padding: 8px 14px; cursor: pointer; display:inline-block; }
+  button.quiet, label.btn.quiet { background: transparent; color: var(--text); border: 1px solid var(--line); }
+  button:disabled { opacity: .4; cursor: default; }
+  button.on { outline: 2px solid var(--accent); }
+  .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .msg { min-height: 1.4em; margin-top: 8px; }
+  .msg.bad { color: var(--bad); } .msg.ok { color: var(--ok); }
+  #play { font-size: 18px; padding: 12px 28px; }
+  #stage { display:none; }
+  #screen { background:#000; border-radius: 8px; overflow:hidden; }
+  canvas { display:block; width:100%; height:auto; image-rendering: pixelated; image-rendering: crisp-edges; }
+  #listen { margin: 12px 0; }
+  #listen .label { color: var(--dim); margin-right: 4px; }
+  #song { width: 100%; margin-top: 8px; display:none; }
+  .pad { display:grid; grid-template-columns: 1fr minmax(160px, 220px) 1fr; gap: 18px; align-items:center; margin-top: 12px; }
+  .keys { display:grid; grid-template-columns: repeat(3, 1fr); gap: 6px; max-width: 330px; }
+  .keys button, .side button { background: #2e2722; color: var(--text); border: 1px solid var(--line); padding: 8px 4px; font-size: 12px; line-height:1.15; touch-action: none; user-select:none; -webkit-user-select:none; }
+  .keys button b, .side button b { display:block; font-size: 16px; color: var(--accent); }
+  .keys button.down, .side button.down { background: var(--accent); color: var(--bg); }
+  .keys button.down b, .side button.down b { color: var(--bg); }
+  #disc { width: 100%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, #3a322b 0 18%, #2e2722 19% 100%); border: 1px solid var(--line); position: relative; touch-action: none; user-select:none; }
+  #disc i { position:absolute; width: 16px; height: 16px; border-radius:50%; background: var(--accent); left: calc(50% - 8px); top: calc(50% - 8px); display:none; }
+  .side { display:flex; flex-direction:column; gap: 6px; }
+  .help { color: var(--dim); font-size: 13px; margin-top: 12px; }
+  kbd { background:#2e2722; border:1px solid var(--line); border-radius:4px; padding:0 4px; font-size: 12px; }
+  footer { color: var(--dim); font-size: 13px; margin-top: 18px; }
+  footer a { color: var(--dim); }
+  @media (max-width: 640px) { .pad { grid-template-columns: 1fr 1fr; } .keys { grid-column: 1 / -1; max-width:none; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Chroma Organ</h1>
+  <p class="sub">A music light show for the Intellivision. Play along, or let it listen.</p>
+
+  <section id="setup" class="card">
+    <p style="margin-top:0">Chroma Organ runs on the Intellivision's own BIOS, so it needs your copies of the two
+      BIOS files, <b>exec.bin</b> and <b>grom.bin</b>. They stay on this device: nothing is uploaded, and your
+      browser remembers them for next time.</p>
+    <div id="drop" class="drop">
+      Drop <b>exec.bin</b> and <b>grom.bin</b> here, or
+      <label class="btn quiet" for="pick">choose the files</label>
+      <input id="pick" type="file" multiple accept=".bin,application/octet-stream" hidden>
+      <div class="files"><span id="f-exec">exec.bin</span><span id="f-grom">grom.bin</span></div>
+    </div>
+    <div id="biosmsg" class="msg"></div>
+    <div class="row" style="margin-top:10px">
+      <button id="play" disabled>Play</button>
+      <button id="forget" class="quiet" style="display:none">Forget my BIOS files</button>
+      <span id="loading" class="sub" style="margin:0">Loading…</span>
+    </div>
+  </section>
+
+  <section id="stage">
+    <div id="screen"><canvas id="canvas" width="640" height="480" oncontextmenu="event.preventDefault()" tabindex="-1"></canvas></div>
+
+    <div id="listen" class="row">
+      <span class="label">Listen to:</span>
+      <button class="quiet" data-src="mic">Microphone</button>
+      <label class="btn quiet" for="songfile" id="songbtn">A music file…</label>
+      <input id="songfile" type="file" accept="audio/*" hidden>
+      <button class="quiet" data-src="tab" id="tabbtn">A browser tab</button>
+      <button class="quiet on" data-src="none">Nothing</button>
+      <button class="quiet" id="full" style="margin-left:auto">Full screen</button>
+    </div>
+    <audio id="song" controls loop></audio>
+    <div id="listenmsg" class="msg"></div>
+
+    <div class="pad">
+      <div class="keys" id="keys"></div>
+      <div id="disc" title="The disc: drag to play notes"><i></i></div>
+      <div class="side" id="side"></div>
+    </div>
+
+    <p class="help">
+      Keyboard: <kbd>1</kbd>–<kbd>9</kbd> <kbd>0</kbd> keypad · <kbd>-</kbd> CLEAR · <kbd>=</kbd> ENTER ·
+      <kbd>W</kbd><kbd>E</kbd><kbd>R</kbd><kbd>S</kbd><kbd>D</kbd><kbd>Z</kbd><kbd>X</kbd><kbd>C</kbd> disc ·
+      left <kbd>Shift</kbd> / <kbd>Alt</kbd> / <kbd>Ctrl</kbd> side buttons.
+      Key <b>0</b> switches between Music, Jam Only and Line In: Line In follows what the page is listening to.
+    </p>
+  </section>
+
+  <footer>
+    Published by Gruntled Games. Runs on jzintv with Audio In; jzintv is by Joe Zbiciak and is free software
+    under the GPL. <a href="https://github.com/gruntled-games/jzintv-audio-in" target="_blank" rel="noopener">Source code</a>.
+  </footer>
+</main>
+
+<script>
+"use strict";
+// ---------------------------------------------------------------- the BIOS
+var KNOWN = { exec: 0xCBCE86F7, grom: 0x683A4158 };   // the usual files' CRC32
+var SIZES = { 8192: "exec", 2048: "grom" };
+var bios = { exec: null, grom: null };
+var runtimeReady = false, started = false;
+
+function crc32(u8) {
+  var c, crc = 0xFFFFFFFF;
+  for (var i = 0; i < u8.length; i++) {
+    c = (crc ^ u8[i]) & 0xFF;
+    for (var k = 0; k < 8; k++) c = c & 1 ? (c >>> 1) ^ 0xEDB88320 : c >>> 1;
+    crc = (crc >>> 8) ^ c;
+  }
+  return (crc ^ 0xFFFFFFFF) >>> 0;
+}
+function db() {
+  return new Promise(function (ok, fail) {
+    var r = indexedDB.open("chroma-organ", 1);
+    r.onupgradeneeded = function () { r.result.createObjectStore("bios"); };
+    r.onsuccess = function () { ok(r.result); };
+    r.onerror = function () { fail(r.error); };
+  });
+}
+function store(op) {
+  return db().then(function (d) {
+    return new Promise(function (ok, fail) {
+      var t = d.transaction("bios", op.write ? "readwrite" : "readonly"), s = t.objectStore("bios"), r = op(s);
+      t.oncomplete = function () { ok(r && r.result); };
+      t.onerror = function () { fail(t.error); };
+    });
+  });
+}
+function saveBios() {
+  var w = function (s) { s.put(bios.exec, "exec"); s.put(bios.grom, "grom"); }; w.write = true;
+  return store(w).catch(function () {});
+}
+function loadBios() {
+  var g = {};
+  var r = function (s) { var a = s.get("exec"), b = s.get("grom"); a.onsuccess = function () { g.exec = a.result; }; b.onsuccess = function () { g.grom = b.result; }; };
+  return store(r).then(function () { return g; }).catch(function () { return {}; });
+}
+function forgetBios() {
+  var w = function (s) { s.clear(); }; w.write = true;
+  return store(w).catch(function () {});
+}
+function biosMsg(text, cls) { var m = document.getElementById("biosmsg"); m.textContent = text || ""; m.className = "msg " + (cls || ""); }
+function showBios() {
+  document.getElementById("f-exec").className = bios.exec ? "ok" : "";
+  document.getElementById("f-grom").className = bios.grom ? "ok" : "";
+  document.getElementById("forget").style.display = bios.exec || bios.grom ? "" : "none";
+  document.getElementById("play").disabled = !(bios.exec && bios.grom && runtimeReady);
+  document.getElementById("loading").style.display = runtimeReady ? "none" : "";
+  if (bios.exec && bios.grom) biosMsg("Both BIOS files are ready.", "ok");
+}
+function takeFiles(list) {
+  var notes = [];
+  var jobs = Array.prototype.map.call(list, function (f) {
+    return f.arrayBuffer().then(function (buf) {
+      var u8 = new Uint8Array(buf), kind = SIZES[u8.length];
+      if (!kind) { notes.push(f.name + " isn't an Intellivision BIOS file (its size is wrong)."); return; }
+      bios[kind] = u8;
+      if (crc32(u8) !== KNOWN[kind]) notes.push(f.name + " isn't the usual " + kind + ".bin. It may still work.");
+    });
+  });
+  Promise.all(jobs).then(function () {
+    showBios();
+    if (bios.exec && bios.grom) saveBios();
+    if (notes.length) biosMsg(notes.join(" "), "bad");
+    else if (!(bios.exec && bios.grom)) biosMsg("Now the " + (bios.exec ? "grom.bin" : "exec.bin") + " file, please.");
+  });
+}
+(function () {
+  var drop = document.getElementById("drop"), pick = document.getElementById("pick");
+  ["dragenter", "dragover"].forEach(function (e) { drop.addEventListener(e, function (ev) { ev.preventDefault(); drop.classList.add("over"); }); });
+  ["dragleave", "drop"].forEach(function (e) { drop.addEventListener(e, function (ev) { ev.preventDefault(); drop.classList.remove("over"); }); });
+  drop.addEventListener("drop", function (ev) { takeFiles(ev.dataTransfer.files); });
+  pick.addEventListener("change", function () { takeFiles(pick.files); pick.value = ""; });
+  document.getElementById("forget").addEventListener("click", function () {
+    bios.exec = bios.grom = null; forgetBios(); biosMsg("Forgotten. This browser no longer has your BIOS files."); showBios();
+  });
+  loadBios().then(function (g) {
+    if (g.exec && g.grom) { bios.exec = new Uint8Array(g.exec); bios.grom = new Uint8Array(g.grom); }
+    showBios();
+  });
+})();
+
+// ---------------------------------------------------------------- the emulator
+var Module = {
+  canvas: document.getElementById("canvas"),
+  print: function (t) { console.log(t); },
+  printErr: function (t) { console.warn(t); },
+  onRuntimeInitialized: function () { runtimeReady = true; showBios(); }
+};
+
+// ---------------------------------------------------------------- listening
+var ac = null, inGain = null, current = null, feedPtr = 0, FEED = 1024;
+function setupAudio() {
+  ac = new (window.AudioContext || window.webkitAudioContext)();
+  Module._audin_web_rate(ac.sampleRate);
+  inGain = ac.createGain();
+  var proc = ac.createScriptProcessor(FEED, 2, 2), mute = ac.createGain();
+  mute.gain.value = 0;
+  inGain.connect(proc); proc.connect(mute); mute.connect(ac.destination);
+  feedPtr = Module._malloc(FEED * 2 * 4);
+  proc.onaudioprocess = function (e) {
+    var ib = e.inputBuffer, L = ib.getChannelData(0), R = ib.numberOfChannels > 1 ? ib.getChannelData(1) : L;
+    var n = L.length, h = Module.HEAPF32, o = feedPtr >> 2;
+    for (var i = 0; i < n; i++) { h[o++] = L[i]; h[o++] = R[i]; }
+    Module._audin_web_feed(feedPtr, n);
+  };
+}
+function listenMsg(t, cls) { var m = document.getElementById("listenmsg"); m.textContent = t || ""; m.className = "msg " + (cls || ""); }
+function mark(which) {
+  document.querySelectorAll("#listen [data-src]").forEach(function (b) { b.classList.toggle("on", b.dataset.src === which); });
+  document.getElementById("songbtn").classList.toggle("on", which === "file");
+}
+function stopCurrent() {
+  if (!current) return;
+  try { current.node.disconnect(); } catch (e) {}
+  if (current.stream) current.stream.getTracks().forEach(function (t) { t.stop(); });
+  if (current.kind === "file") { var s = document.getElementById("song"); s.pause(); s.style.display = "none"; }
+  current = null;
+}
+var songNode = null;
+function listen(kind, file) {
+  stopCurrent(); listenMsg("");
+  if (kind === "none") { mark("none"); return; }
+  if (kind === "mic") {
+    navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } })
+      .then(function (s) { current = { kind: kind, stream: s, node: ac.createMediaStreamSource(s) }; current.node.connect(inGain); mark("mic");
+                           listenMsg("Listening to the microphone.", "ok"); })
+      .catch(function () { mark("none"); listenMsg("The browser didn't allow the microphone here. Check its permission for this page.", "bad"); });
+  }
+  if (kind === "tab") {
+    navigator.mediaDevices.getDisplayMedia({ video: true, audio: true })
+      .then(function (s) {
+        if (!s.getAudioTracks().length) { s.getTracks().forEach(function (t) { t.stop(); }); mark("none");
+          listenMsg("No sound came with that. Choose a tab and tick “Share tab audio”.", "bad"); return; }
+        current = { kind: kind, stream: s, node: ac.createMediaStreamSource(s) }; current.node.connect(inGain); mark("tab");
+        s.getAudioTracks()[0].addEventListener("ended", function () { if (current && current.stream === s) { stopCurrent(); mark("none"); } });
+        listenMsg("Listening to the shared tab.", "ok");
+      })
+      .catch(function () { mark("none"); listenMsg("Sharing was cancelled, or isn't allowed here.", "bad"); });
+  }
+  if (kind === "file") {
+    var song = document.getElementById("song");
+    song.src = URL.createObjectURL(file); song.style.display = "block";
+    if (!songNode) { songNode = ac.createMediaElementSource(song); songNode.connect(ac.destination); }
+    songNode.connect(inGain);
+    current = { kind: kind, node: { disconnect: function () { songNode.disconnect(inGain); } } };
+    song.play(); mark("file");
+    listenMsg("Playing " + file.name + ".", "ok");
+  }
+}
+document.querySelectorAll("#listen [data-src]").forEach(function (b) { b.addEventListener("click", function () { listen(b.dataset.src); }); });
+document.getElementById("songfile").addEventListener("change", function (e) { if (e.target.files[0]) listen("file", e.target.files[0]); e.target.value = ""; });
+if (!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia)) document.getElementById("tabbtn").style.display = "none";
+document.getElementById("full").addEventListener("click", function () {
+  var c = document.getElementById("screen"); (c.requestFullscreen || c.webkitRequestFullscreen || function () {}).call(c);
+});
+
+// ---------------------------------------------------------------- on-screen controls
+// They press the keys jzIntv reads for the right-hand controller.
+var KEYS = [
+  ["1", "SOLID", "Digit1", 49], ["2", "HOLE", "Digit2", 50], ["3", "RING", "Digit3", 51],
+  ["4", "WIDE", "Digit4", 52], ["5", "HIGH", "Digit5", 53], ["6", "AUTO", "Digit6", 54],
+  ["7", "COLOR", "Digit7", 55], ["8", "CONTOUR", "Digit8", 56], ["9", "TUNE", "Digit9", 57],
+  ["CLR", "GAIN −", "Minus", 189], ["0", "MUSIC", "Digit0", 48], ["ENT", "GAIN +", "Equal", 187]];
+var SIDE = [["Snare", "top", "ShiftLeft", 16, "Shift"], ["Kick", "lower left", "AltLeft", 18, "Alt"], ["Hi-hat", "lower right", "ControlLeft", 17, "Control"]];
+var DISC = [["KeyE", 69, "e"], ["KeyR", 82, "r"], ["KeyD", 68, "d"], ["KeyC", 67, "c"], ["KeyX", 88, "x"], ["KeyZ", 90, "z"], ["KeyS", 83, "s"], ["KeyW", 87, "w"]];
+function key(type, code, keyCode, keyName) {
+  var ev = new KeyboardEvent(type, { key: keyName, code: code, bubbles: true, cancelable: true, location: /Left$/.test(code) ? 1 : 0 });
+  Object.defineProperty(ev, "keyCode", { get: function () { return keyCode; } });
+  Object.defineProperty(ev, "which", { get: function () { return keyCode; } });
+  window.dispatchEvent(ev);
+}
+function holdable(btn, code, keyCode, keyName) {
+  var down = false;
+  function press(e) { e.preventDefault(); if (down) return; down = true; btn.classList.add("down"); key("keydown", code, keyCode, keyName); }
+  function release() { if (!down) return; down = false; btn.classList.remove("down"); key("keyup", code, keyCode, keyName); }
+  btn.addEventListener("pointerdown", function (e) { btn.setPointerCapture && btn.setPointerCapture(e.pointerId); press(e); });
+  ["pointerup", "pointercancel", "lostpointercapture"].forEach(function (t) { btn.addEventListener(t, release); });
+}
+KEYS.forEach(function (k) {
+  var b = document.createElement("button"); b.innerHTML = "<b>" + k[0] + "</b>" + k[1];
+  document.getElementById("keys").appendChild(b);
+  holdable(b, k[2], k[3], k[0] === "CLR" ? "-" : k[0] === "ENT" ? "=" : k[0]);
+});
+SIDE.forEach(function (k) {
+  var b = document.createElement("button"); b.innerHTML = "<b>" + k[0] + "</b>" + k[1] + " button";
+  document.getElementById("side").appendChild(b);
+  holdable(b, k[2], k[3], k[4]);
+});
+(function () {
+  var disc = document.getElementById("disc"), dot = disc.querySelector("i"), held = -1;
+  function set(dir) {
+    if (dir === held) return;
+    if (held >= 0) key("keyup", DISC[held][0], DISC[held][1], DISC[held][2]);
+    held = dir;
+    if (held >= 0) key("keydown", DISC[held][0], DISC[held][1], DISC[held][2]);
+  }
+  function at(e) {
+    var r = disc.getBoundingClientRect(), x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2;
+    var d = Math.hypot(x, y);
+    dot.style.display = "block";
+    dot.style.transform = "translate(" + x + "px," + y + "px)";
+    if (d < r.width * 0.12) { set(-1); return; }
+    var a = (Math.atan2(x, -y) * 180 / Math.PI + 360 + 22.5) % 360;   // 0 = up, clockwise
+    set(Math.floor(a / 45));
+  }
+  disc.addEventListener("pointerdown", function (e) { e.preventDefault(); disc.setPointerCapture(e.pointerId); at(e); });
+  disc.addEventListener("pointermove", function (e) { if (disc.hasPointerCapture(e.pointerId)) at(e); });
+  ["pointerup", "pointercancel"].forEach(function (t) { disc.addEventListener(t, function () { set(-1); dot.style.display = "none"; }); });
+})();
+
+// ---------------------------------------------------------------- Play
+document.getElementById("play").addEventListener("click", function () {
+  if (started || !(bios.exec && bios.grom && runtimeReady)) return;
+  started = true;
+  Module.FS.writeFile("/exec.bin", bios.exec);
+  Module.FS.writeFile("/grom.bin", bios.grom);
+  setupAudio();
+  document.getElementById("setup").style.display = "none";
+  document.getElementById("stage").style.display = "block";
+  Module._web_start();
+  listenMsg("Chroma Organ starts in Line In: pick something for it to listen to, or press 0 for its own music.");
+});
+</script>
+{{{ SCRIPT }}}
+</body>
+</html>

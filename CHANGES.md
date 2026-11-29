@@ -1,5 +1,9 @@
 # Changes
 
+## Next
+- **Chroma Organ in the browser:** the visitor loads their own BIOS once, and it listens to the
+  microphone, a music file or another browser tab. On-screen keypad, disc and side buttons.
+
 ## r5
 - **Chroma Organ v0.4:** the Gruntled Games intro, with a yellow eighth note walking in, after
   2 seconds of black.

@@ -52,6 +52,28 @@ sudo apt-get install build-essential cmake ninja-build zip \
 
 Then run `bash scripts/build.sh`.
 
+## The browser version
+`scripts/build_web.sh` builds Chroma Organ for web browsers with [Emscripten](https://emscripten.org),
+using jzintv's own `Makefile.emscripten_sdl2`. It needs `emcc` on the PATH; the automatic builds
+use Emscripten 3.1.74:
+```
+git clone https://github.com/emscripten-core/emsdk.git && cd emsdk
+./emsdk install 3.1.74 && ./emsdk activate 3.1.74 && source ./emsdk_env.sh
+cd /path/to/jzintv-audio-in && bash scripts/build_web.sh mytest
+```
+The result is `dist/jzintv-audio-in-mytest-web/`: `index.html` (from `web/shell.html`),
+`jzintv.js` and `jzintv.wasm`. Browsers won't run it from a file, so serve the folder, for example
+with `python3 -m http.server` in it, then open http://localhost:8000.
+
+How it fits together:
+- `web/shell.html` is the page. It takes the visitor's `exec.bin` and `grom.bin` (they stay in the
+  browser, in IndexedDB), writes them into the emulator's file system, and starts it. It also
+  captures the microphone, a music file or a browser tab with Web Audio and feeds it to Audio In,
+  and draws the on-screen keypad, disc and side buttons, which press jzintv's keys.
+- `jzintv/src/jzintv_em.c` is jzintv's browser main loop. It boots `/exec.bin`, `/grom.bin` and
+  `/chroma.rom` (built into the page) with `--audio-in=system`.
+- `jzintv/src/audin/audin_web.c` is the browser's `system` source: whatever the page feeds it.
+
 ## What's where
 | Path | What it is |
 |---|---|
@@ -60,6 +82,7 @@ Then run `bash scripts/build.sh`.
 | `chroma_organ/` | Chroma Organ: the ROM, its manual and its source (`src/build.sh` rebuilds it) |
 | `scripts/` | The build, self-test and package scripts |
 | `package/` | What goes in the downloads besides the program: launchers and text files |
+| `web/shell.html` | The browser version's page |
 | `test/test_notes.wav` | 8 seconds of known notes, for testing (see docs/AUDIO_IN.md) |
 | `.github/workflows/build.yml` | The automatic builds |
 

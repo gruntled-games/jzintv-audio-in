@@ -41,6 +41,7 @@
 #include "cfg/cfg.h"
 
 #include "emscripten/web_files.h"
+#include <emscripten.h>
 #include <emscripten/html5.h>
 
 cfg_t intv;
@@ -202,17 +203,20 @@ double elapsed(int restart)
     return (now - start) * (intv.pal_mode ? 1000000. : 894886.25);
 }
 
+/* Audio In web build: the page writes the visitor's own BIOS to /exec.bin
+   and /grom.bin before it calls web_start(); Chroma Organ is embedded at
+   /chroma.rom; Audio In listens to whatever the page feeds it. */
 LOCAL char *fixed_argv[] =
 {
     "jzintv",
     "-z640x480x32",
-    "-e", "miniexec.bin",
-    "-g", "minigrom.bin",
-    "-E", "fake_ecs.bin",
+    "-e", "/exec.bin",
+    "-g", "/grom.bin",
     "-s1",
     "-r0",  /* Cannot use jzIntv's typical rate control */
     "-a44100",
-    "game.bin",
+    "--audio-in=system",
+    "/chroma.rom",
     NULL
 };
 
@@ -259,8 +263,9 @@ int jzintv_entry_point(int argc, char *argv[])
 
     jzintv_state = JZINTV_WAITCLICK;
     saw_click = 0;
-    emscripten_set_mousedown_callback(0, 0, 0, start_on_click_mouse);
-    emscripten_set_touchstart_callback(0, 0, 0, start_on_click_touch);
+    /* (the page's Play button calls web_start(): the BIOS must be loaded first) */
+    UNUSED(start_on_click_mouse);
+    UNUSED(start_on_click_touch);
     emscripten_set_main_loop(jzintv_state_machine, -60, 0);
 
     return 0;
@@ -516,18 +521,26 @@ LOCAL void start_on_click(void)
 {
     if (saw_click) return;
 
+    /* SDL2 makes its audio context when jzIntv opens the sound, after this;
+       the click that got us here lets the browser start it. If one exists
+       already (a restart), wake it. */
     EM_ASM(
-        SDL.openAudioContext();
-        var buffer = SDL.audioContext.createBuffer(1, 1, 44100);
-        var source = SDL.audioContext.createBufferSource();
-        source.buffer = buffer;
-        source.connect(SDL.audioContext.destination);
-        source.start(0);
+        try {
+            var s2 = Module['SDL2'];
+            if (s2 && s2.audioContext && s2.audioContext.resume)
+                s2.audioContext.resume();
+        } catch (e) { }
     );
 
     saw_click = 1;
 
     return;
+}
+
+/* The page's Play button calls this once the BIOS files are in place. */
+EMSCRIPTEN_KEEPALIVE void web_start(void)
+{
+    start_on_click();
 }
 
 LOCAL EM_BOOL start_on_click_mouse(int eventType, 

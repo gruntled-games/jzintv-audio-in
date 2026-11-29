@@ -8,10 +8,13 @@ audin/audin.$(O): audin/audin.c audin/audin.h audin/subMakefile config.h
 audin/audin.$(O): periph/periph.h
 audin/audin_sdl.$(O): audin/audin_sdl.c audin/audin.h audin/subMakefile
 audin/audin_sdl.$(O): config.h sdl_jzintv.h periph/periph.h
+audin/audin_web.$(O): audin/audin_web.c audin/audin.h audin/subMakefile
+audin/audin_web.$(O): config.h periph/periph.h
 audin/audin_none.$(O): audin/audin_none.c audin/audin.h audin/subMakefile
 
 OBJS      += audin/audin.$(O)
 OBJS_SDL2 += audin/audin_sdl.$(O)
+OBJS_SDL2 += audin/audin_web.$(O)
 OBJS_SDL1 += audin/audin_none.$(O)
 OBJS_NULL += audin/audin_none.$(O)
 

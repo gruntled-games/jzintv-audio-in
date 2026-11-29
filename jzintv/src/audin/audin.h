@@ -101,6 +101,13 @@ int  audin_mac_go(audin_mac_feed_t *feed, void *ud); /* 0 = ok */
 void audin_mac_stop(void);
 #endif
 
+#ifdef __EMSCRIPTEN__
+/* audin_web.c: the web page's sound (microphone, music file or tab), fed in
+   by the page's JavaScript through audin_web_feed() */
+int  audin_web_open(audin_t *a);                     /* 0 = ok */
+void audin_web_stop(void);
+#endif
+
 #ifdef AUDIN_WINLOOP
 /* audin_win.c: this PC's own sound through WASAPI loopback (Windows).
    Same shape as the macOS calls: feed is called on a capture thread. */
