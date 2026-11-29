@@ -36,7 +36,10 @@ SDLCF="-DUSE_SDL2 $(sdl2-config --cflags) -I$SDLP/include"
 
 # Warnings stay warnings: newer compilers warn about more than jzintv's
 # 2020 makefiles expect, and -Werror would stop the build.
-WARNS=(WARN="-Wall -W -Wshadow -Wpointer-arith" WARNXX="-Wall -W -Wshadow -Wpointer-arith")
+# GCC 14 and later also turn some old-style C into errors; these keep them
+# as warnings.
+OLDC="-Wno-error=implicit-function-declaration -Wno-error=incompatible-pointer-types -Wno-error=int-conversion"
+WARNS=(WARN="-Wall -W -Wshadow -Wpointer-arith $OLDC" WARNXX="-Wall -W -Wshadow -Wpointer-arith")
 
 run_make() {    # run_make <makefile> <target> [VAR=value...]
     local mf="$1" target="$2"; shift 2
