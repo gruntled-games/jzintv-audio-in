@@ -3,6 +3,9 @@
 ## Next
 - **Chroma Organ in the browser:** the visitor loads their own BIOS once, and it listens to the
   microphone, a music file or another browser tab. On-screen keypad, disc and side buttons.
+- **The source beside every release:** a `-source` zip goes to GitHub Releases and to itch.io with
+  the programs, as the GPL asks.
+- **jzintv's changed files** each carry a dated note saying what Gruntled Games changed.
 
 ## r5
 - **Chroma Organ v0.4:** the Gruntled Games intro, with a yellow eighth note walking in, after

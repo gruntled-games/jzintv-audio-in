@@ -1,3 +1,8 @@
+/* Modified by Gruntled Games in November 2026 for jzintv with Audio In:
+ * adds the Audio In analyser to the machine configuration. See CHANGES.md.
+ * Distributed under the GNU GPL, version 2 (COPYING.txt), like the rest of
+ * jzintv.
+ */
 /*
  * ============================================================================
  *  Title:    Configuration Manager

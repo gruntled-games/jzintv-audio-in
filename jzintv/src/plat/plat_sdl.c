@@ -1,3 +1,8 @@
+/* Modified by Gruntled Games in November 2026 for jzintv with Audio In: on
+ * Linux, asks SDL to list PulseAudio/PipeWire "Monitor of" sources, for
+ * --audio-in=system. See CHANGES.md. Distributed under the GNU GPL,
+ * version 2 (COPYING.txt), like the rest of jzintv.
+ */
 /*
  * ============================================================================
  *  Title:    Platform-specific Initialization Functions for SDL1 and SDL2.

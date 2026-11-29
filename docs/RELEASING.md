@@ -73,9 +73,12 @@ The release also pushes the browser version to the `web` channel. The first time
 2. **Tag the commit.** The tag is the version, such as `r4`.
    - GitHub Desktop: **History**, right-click the commit ▸ **Create Tag**, then **Push origin**.
    - Terminal: `git tag r4 && git push origin r4`.
-3. **Wait for the build.** The Actions run builds all three systems, makes the GitHub release
-   with the zips attached, and pushes them to itch.io. There they go to the `windows`, `mac` and
-   `linux` channels, labelled as that platform automatically.
+3. **Wait for the build.** The Actions run builds all three systems and the browser version, makes
+   the GitHub release with the zips attached, and pushes them to itch.io. There they go to the
+   `windows`, `mac` and `linux` channels (labelled as that platform automatically), `web` (the
+   browser version) and `source`.
+   - The source goes beside the programs because the GPL asks for it to be offered from the same
+     place as them. On itch.io, label the `source` upload something like "Source code (GPL)".
 4. **The first time only:** on itch.io, open the page's **Edit** screen. Check the three
    downloads, set the page from draft to **Public**, and save.
 

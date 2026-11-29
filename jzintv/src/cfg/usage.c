@@ -1,3 +1,8 @@
+/* Modified by Gruntled Games in November 2026 for jzintv with Audio In:
+ * adds the help text for the --audio-in options. See CHANGES.md.
+ * Distributed under the GNU GPL, version 2 (COPYING.txt), like the rest of
+ * jzintv.
+ */
 #include "config.h"
 
 #define USAGE_C_

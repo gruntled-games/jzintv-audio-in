@@ -1,3 +1,9 @@
+/* Modified by Gruntled Games in November 2026 for jzintv with Audio In:
+ * the browser build boots the visitor's own BIOS and Chroma Organ with
+ * Audio In, and starts from the web page's Play button. See CHANGES.md.
+ * Distributed under the GNU GPL, version 2 (COPYING.txt), like the rest of
+ * jzintv.
+ */
 /*
  * ============================================================================
  *  Title:    MAIN

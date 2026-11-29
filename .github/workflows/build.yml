@@ -148,11 +148,16 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v6
+        with:
+          path: src
       - uses: actions/download-artifact@v4
         with:
           pattern: jzintv-audio-in-*
           merge-multiple: true
           path: downloads
+      - name: Pack the source (the GPL wants it offered beside the programs)
+        run: git -C src archive --format=zip --prefix="jzintv-audio-in-$GITHUB_REF_NAME-source/" -o "$PWD/downloads/jzintv-audio-in-$GITHUB_REF_NAME-source.zip" HEAD
       - name: Create the release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -163,7 +168,7 @@ jobs:
           else
             gh release create "$GITHUB_REF_NAME" downloads/*.zip \
               --repo "$GITHUB_REPOSITORY" --title "jzintv-audio-in $GITHUB_REF_NAME" \
-              --notes "Downloads for Windows, macOS and Linux, and the browser version of Chroma Organ (the -web zip). You need your own exec.bin and grom.bin: see the README inside."
+              --notes "Downloads for Windows, macOS and Linux, the browser version of Chroma Organ (the -web zip), and the source (the -source zip). You need your own exec.bin and grom.bin: see the README inside."
           fi
 
   itch:
@@ -184,6 +189,10 @@ jobs:
           pattern: jzintv-audio-in-*
           merge-multiple: true
           path: downloads
+      - uses: actions/checkout@v6
+        if: env.BUTLER_API_KEY != ''
+        with:
+          path: src
       - name: Push to itch.io
         if: env.BUTLER_API_KEY != ''
         run: |
@@ -199,3 +208,7 @@ jobs:
           # the browser version: its zip has index.html at the top
           mkdir -p push/web && unzip -q "downloads/jzintv-audio-in-$GITHUB_REF_NAME-web.zip" -d push/web
           butler/butler push push/web "$ITCH_TARGET:web" --userversion "$GITHUB_REF_NAME"
+          # the source, beside the programs (the GPL asks for it from the same place)
+          mkdir -p push/source
+          git -C src archive --format=tar --prefix="jzintv-audio-in-$GITHUB_REF_NAME-source/" HEAD | tar -x -C push/source
+          butler/butler push push/source "$ITCH_TARGET:source" --userversion "$GITHUB_REF_NAME"
