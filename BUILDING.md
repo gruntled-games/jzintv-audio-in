@@ -61,9 +61,8 @@ git clone https://github.com/emscripten-core/emsdk.git && cd emsdk
 ./emsdk install 3.1.74 && ./emsdk activate 3.1.74 && source ./emsdk_env.sh
 cd /path/to/jzintv-audio-in && bash scripts/build_web.sh mytest
 ```
-The result is `dist/jzintv-audio-in-mytest-web/`: `index.html` (from `web/shell.html`) and
-`jzintv.js`, which has the program built in (`-sSINGLE_FILE`), so the page also works when it's
-opened straight from the folder.
+The result is `dist/jzintv-audio-in-mytest-web/index.html`: the page (from `web/shell.html`) with
+the program built in (`-sSINGLE_FILE`), so it also works when it's opened straight from a folder.
 
 How it fits together:
 - `web/shell.html` is the page. It takes the visitor's `exec.bin` and `grom.bin` (they stay in the
