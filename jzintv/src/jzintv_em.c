@@ -218,7 +218,7 @@ LOCAL char *fixed_argv[] =
     "-z640x480x32",
     "-e", "/exec.bin",
     "-g", "/grom.bin",
-    "-s1",
+    "-s0",  /* no ECS: Chroma Organ doesn't use it, and there's no ecs.bin */
     "-r0",  /* Cannot use jzIntv's typical rate control */
     "-a44100",
     "--audio-in=system",
@@ -364,11 +364,13 @@ void jzintv_state_machine(void)
 
       case JZINTV_RUNNING:
       {
+#if 0   /* (Audio In web build: printed every frame; too chatty for the page) */
         if (cycles >= next_cycles && cycles - next_cycles > 5)
         {
             jzp_printf("cycles ahead: %lld %lld\n", (long long)cycles,
                         (long long)next_cycles);
         }
+#endif
             
         while (cycles >= next_cycles)
             next_cycles += 14934;
