@@ -117,6 +117,7 @@ TITLE:  BYTE    126, "Chroma Organ", 0
 MAIN    PROC
         MVII    #STACK, R6
         CALL    CORE_INIT
+        CALL    GGK_SHOW                ; the Gruntled Games intro (intro/)
         MVII    #TRICARDS, R4
         CLRR    R0
         MVII    #NCARDS, R1
@@ -1292,6 +1293,13 @@ N_SWAY:   STRING "SWAY", 0
 FX_KICK:  DECLE 1, 900, 15,  1, 1300, 14,  1, 1800, 12,  1, 2400, 9,  2, 3000, 6,  2, 3600, 3,  0
 FX_SNARE: DECLE 1, $8000 + 6, 14,  2, $8000 + 8, 11,  2, $8000 + 10, 7,  2, $8000 + 12, 4,  0
 FX_HAT:   DECLE 1, $8000 + 1, 9,  1, $8000 + 1, 5,  1, $8000 + 1, 2,  0
+
+;; ---- the Gruntled Games intro (intro kit v2) ----
+GGK_RAM     EQU     $0314               ; 14 words: Chroma Organ's W area, set up after the intro
+GGK_DELAY   EQU     120                 ; 2 s of black before the logo (the kit's default is 3)
+        INCLUDE "intro/chroma_note.asm"  ; the character: a yellow eighth note
+        INCLUDE "intro/gg_intro.asm"
+        INCLUDE "intro/gg_intro_data.asm"
 
         INCLUDE "gen_data.asm"
 

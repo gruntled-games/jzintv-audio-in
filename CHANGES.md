@@ -1,6 +1,8 @@
 # Changes
 
 ## r5
+- **Chroma Organ v0.4:** the Gruntled Games intro, with a yellow eighth note walking in, after
+  2 seconds of black.
 - **Bigger window:** the Chroma Organ launchers open a 1024x768 window (jzintv's `-z3`).
 - **Clearer first run:** if the BIOS files are missing, the launchers say so in plain words and
   show which folder to put them in.
