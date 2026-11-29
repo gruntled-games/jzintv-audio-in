@@ -22,9 +22,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { platform: windows, os: windows-latest, shell: 'msys2 {0}' }
-          - { platform: mac,     os: macos-15,       shell: bash }
-          - { platform: linux,   os: ubuntu-22.04,   shell: bash }
+          - { platform: windows, os: windows-latest, shell: 'msys2 {0}', exe: .exe }
+          - { platform: mac,     os: macos-15,       shell: bash,        exe: '' }
+          - { platform: linux,   os: ubuntu-22.04,   shell: bash,        exe: '' }
     runs-on: ${{ matrix.os }}
     defaults:
       run:
@@ -46,6 +46,7 @@ jobs:
             mingw-w64-ucrt-x86_64-gcc
             mingw-w64-ucrt-x86_64-cmake
             mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-python
 
       - name: Install build tools (macOS)
         if: matrix.platform == 'mac'
@@ -75,6 +76,9 @@ jobs:
 
       - name: Build
         run: bash scripts/build.sh
+
+      - name: Self-test (runs the program with the test WAV and checks what it hears)
+        run: python3 scripts/selftest.py "dist/bin/jzintv-audio-in${{ matrix.exe }}"
 
       - name: Package
         run: bash scripts/package.sh "$VERSION"

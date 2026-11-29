@@ -1,5 +1,11 @@
 # Changes
 
+## r5
+- **Clearer first run:** if the BIOS files are missing, the launchers say so in plain words and
+  show which folder to put them in.
+- **Self-test in every build:** each system's build runs the program with the test WAV and checks
+  the notes it hears, so a broken build fails on GitHub instead of on someone's computer.
+
 ## r4
 - **Downloads for Windows, macOS and Linux,** built automatically by GitHub Actions and published
   to GitHub Releases and itch.io.
@@ -9,7 +15,8 @@
   file names in common, so it can be unzipped over an existing jzintv. It finds the BIOS in the
   `rom` folder by itself.
 - **Double-click launchers** for Chroma Organ (listen to the computer, the microphone, or its own
-  music) and for listing the audio sources.
+  music) and for listing the audio sources. They also work from network and Parallels shared
+  folders.
 - **macOS:** one program for Apple silicon and Intel, and it runs on macOS 11 and later. The
   `system` source still needs 14.2.
 - **Linux `system`:** the first PulseAudio or PipeWire "Monitor of" source.

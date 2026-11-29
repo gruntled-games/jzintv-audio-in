@@ -8,8 +8,14 @@ Two scripts do the work, the same on every computer:
 
 ```
 bash scripts/build.sh            # builds dist/bin/jzintv-audio-in and dist/bin/as1600
+python3 scripts/selftest.py dist/bin/jzintv-audio-in   # checks it hears (add .exe on Windows)
 bash scripts/package.sh mytest   # makes dist/jzintv-audio-in-mytest-<platform>.zip
 ```
+
+`selftest.py` runs the program with no window or sound card, a stand-in BIOS it makes itself
+(one instruction that loops; the real BIOS can't be shipped), and `test/test_notes.wav` as the
+sound. It reads the Audio In registers through jzintv's debugger and checks the IDs and the first
+notes. The automatic builds run it on every system, so a build that can't hear fails there.
 
 `build.sh` first downloads SDL2 2.32.10 and builds it as a static library in `deps/`. That takes a
 few minutes, once. The result is a single program with no SDL2 library next to it, so it can't
@@ -52,7 +58,7 @@ Then run `bash scripts/build.sh`.
 | `jzintv/` | jzintv 20200712, with the Audio In patch applied |
 | `jzintv/src/audin/` | The Audio In code (see below) |
 | `chroma_organ/` | Chroma Organ: the ROM, its manual and its source (`src/build.sh` rebuilds it) |
-| `scripts/` | The build and package scripts |
+| `scripts/` | The build, self-test and package scripts |
 | `package/` | What goes in the downloads besides the program: launchers and text files |
 | `test/test_notes.wav` | 8 seconds of known notes, for testing (see docs/AUDIO_IN.md) |
 | `.github/workflows/build.yml` | The automatic builds |
