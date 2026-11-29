@@ -1,7 +1,7 @@
 #!/bin/bash
 # build_web.sh [version] -- builds the browser version of Chroma Organ:
-#   dist/jzintv-audio-in-<version>-web/  (index.html: the page with the program built in)
-#   and the same as a .zip, ready for itch.io ("played in the browser").
+#   dist/jzintv-audio-in-<version>-web/Chroma Organ.html  (the page with the program built in;
+#   double-click it to play) and the same as a .zip, one more download beside the others.
 # Needs Emscripten (emcc on the PATH; see BUILDING.md). The visitor loads
 # their own BIOS in the page; Chroma Organ is built in.
 set -e
@@ -39,7 +39,7 @@ fi
 
 rm -rf "$OUT" "$OUT.zip"
 mkdir -p "$OUT"
-cp ../bin/jzintv.html "$OUT/index.html"
+cp ../bin/jzintv.html "$OUT/Chroma Organ.html"
 # With SINGLE_FILE, Emscripten puts the program inside the page itself; without it,
 # there's a jzintv.js (and a jzintv.wasm) beside it.
 for f in jzintv.js jzintv.wasm; do
@@ -47,7 +47,7 @@ for f in jzintv.js jzintv.wasm; do
 done
 cd "$ROOT/dist"
 if command -v zip >/dev/null; then
-    (cd "$NAME" && zip -qr -X "../$NAME.zip" .)     # index.html at the top, as itch.io wants
+    (cd "$NAME" && zip -qr -X "../$NAME.zip" .)
     echo "== Done: dist/$NAME.zip"
 else
     echo "== Done: dist/$NAME/"

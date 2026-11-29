@@ -17,6 +17,7 @@ Get the download for your computer from the **Releases** page (or from Gruntled 
 | `...-windows.zip` | Windows 10 and 11 (64-bit) |
 | `...-mac.zip` | macOS 11 and later, Apple silicon and Intel |
 | `...-linux.zip` | 64-bit Linux |
+| `...-web.zip` | Any up-to-date web browser (`Chroma Organ.html`) |
 
 **You also need** your own Intellivision BIOS files, `exec.bin` and `grom.bin`. They aren't
 included. Copy them into the download's `rom` folder.
@@ -40,9 +41,10 @@ Allow **System Audio Recording** when macOS asks.
 **First time on Windows:** if SmartScreen appears, click **More info ▸ Run anyway**.
 
 ## Play in your browser
-Chroma Organ also runs in a web browser, on Gruntled Games' itch.io page. You load your own
-`exec.bin` and `grom.bin` once (they stay on your device), and it can listen to your microphone,
-a music file, or another browser tab. There's an on-screen keypad and disc for phones and tablets.
+The `...-web.zip` download holds `Chroma Organ.html`: unzip it and double-click it, and Chroma
+Organ runs in your web browser, with nothing to install. You load your own `exec.bin` and
+`grom.bin` once (they stay on your device), and it can listen to your microphone, a music file, or
+another browser tab. There's an on-screen keypad and disc for touch screens.
 
 ## Already have jzintv?
 Unzip the download **over your jzintv folder** (the one with `bin` and `rom` in it). None of its

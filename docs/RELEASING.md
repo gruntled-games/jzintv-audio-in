@@ -58,12 +58,11 @@ SDL2 for each system. After that, SDL2 is cached and builds take a few minutes.
 Without the secret, releases still go to GitHub. The itch.io step just says it's not set up.
 
 ### 5. The browser version on itch.io (once)
-The release also pushes the browser version to the `web` channel. The first time it arrives:
-1. On the itch.io page's **Edit** screen, set **Kind of project** to **HTML**. The downloads stay.
-2. Next to the `web` upload, tick **This file will be played in the browser**.
-3. Under **Embed options**, set the size to about **1000 x 1100**, and tick **Mobile friendly**,
-   **Automatically start on page load** (off is fine too) and **Fullscreen button**.
-4. Save, and open the page to try it.
+The release also pushes the browser version to the `web` channel, as one more download: a zip
+holding `Chroma Organ.html`, which people double-click to play in their browser. The page stays
+a **Downloadable** project. When the `web` upload first appears, label it something like
+"Play in your web browser (no install)", and leave **This file will be played in the browser**
+unticked.
 
 ## Each release
 1. **Update the docs.**
@@ -76,7 +75,7 @@ The release also pushes the browser version to the `web` channel. The first time
 3. **Wait for the build.** The Actions run builds all three systems and the browser version, makes
    the GitHub release with the zips attached, and pushes them to itch.io. There they go to the
    `windows`, `mac` and `linux` channels (labelled as that platform automatically), `web` (the
-   browser version) and `source`.
+   browser version, a download too) and `source`.
    - The source goes beside the programs because the GPL asks for it to be offered from the same
      place as them. On itch.io, label the `source` upload something like "Source code (GPL)".
 4. **The first time only:** on itch.io, open the page's **Edit** screen. Check the three
