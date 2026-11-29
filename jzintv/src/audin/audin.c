@@ -132,7 +132,35 @@ LOCAL void audin_publish(audin_t *a)
 
     /* automatic gain: follow the recent peak, falling 6 dB in about 4 s */
     a->agc = rm > a->agc ? rm : a->agc * 0.99712;
-    ref = a->agc_on ? (a->agc > 0.003 ? a->agc : 0.003) : 1.0;
+
+    /* background noise, for microphones and other input devices (a.noisy):
+       the quietest recent level, starting from the first sound heard. It
+       rises about 2 dB a second while the sound stays within 10 dB of it
+       (noise wobbles that little), and only about 0.2 dB a second otherwise,
+       so it learns a noisier room without swallowing music. Anything within
+       6 dB of it, or below -54 dBFS, counts as silence, and the gain never
+       treats the hiss as full volume. Clean sources (a file, the computer's
+       own sound) skip this: there the first sound heard is the music.
+       For every source, nothing below -40 dBFS is treated as full volume. */
+    if (a->noisy && rm > 0.0)
+    {
+        if (a->nfloor <= 0.0 || rm < a->nfloor)
+            a->nfloor = rm;
+        else
+            a->nfloor *= rm < a->nfloor * 3.16 ? 1.004 : 1.0004;
+    }
+    if (a->agc_on)
+    {
+        ref = a->agc;
+        if (ref < 0.01) ref = 0.01;
+        if (a->noisy)
+        {
+            if (ref < a->nfloor * 10.0) ref = a->nfloor * 10.0;
+            if (rm < a->nfloor * 2.0 || rm < 0.002)
+                rl = rr = rm = rlow = rhigh = 0.0;  /* just the room: silence */
+        }
+    } else
+        ref = 1.0;
 
     ll = to_level(rl, ref);
     lr = to_level(rr, ref);
@@ -317,6 +345,7 @@ int audin_init(audin_t *a, const char *spec, int agc_on)
         return audin_load_wav(a, spec + 5);
     }
     a->kind = strcmp(spec, "system") ? AUDIN_DEVICE : AUDIN_SYS;
+    a->noisy = a->kind == AUDIN_DEVICE;     /* input devices hear the room too */
     if (audin_plat_open(a, spec))
     {
         a->kind = AUDIN_NONE;           /* keep the registers: no signal     */

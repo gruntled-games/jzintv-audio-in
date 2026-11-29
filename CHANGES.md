@@ -1,8 +1,13 @@
 # Changes
 
-## Next
+## r6
+- **Microphones are quieter at rest:** Audio In learns the room's background noise (hiss, a fan)
+  and treats it as silence, so an idle microphone no longer fills the screen. Files, tabs and the
+  computer's own sound are unchanged.
+- **Sound in the browser version:** the intro's "ta-daa" and Chroma Organ's own music now play.
 - **Chroma Organ in the browser:** the visitor loads their own BIOS once, and it listens to the
-  microphone, a music file or another browser tab. On-screen keypad, disc and side buttons.
+  microphone, a music file or another browser tab. On-screen keypad, disc and side buttons. The
+  page is a single file, so it also works when opened straight from a folder.
 - **The source beside every release:** a `-source` zip goes to GitHub Releases and to itch.io with
   the programs, as the GPL asks.
 - **jzintv's changed files** each carry a dated note saying what Gruntled Games changed.

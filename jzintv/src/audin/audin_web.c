@@ -27,6 +27,15 @@ EMSCRIPTEN_KEEPALIVE void audin_web_rate(int rate)
     if (g_web)    audin_set_rate(g_web, g_rate);
 }
 
+/* 1 while the page listens to the microphone (gate out the room's noise),
+   0 for a music file, a tab or nothing */
+static int g_noisy = 0;
+EMSCRIPTEN_KEEPALIVE void audin_web_noisy(int on)
+{
+    g_noisy = on ? 1 : 0;
+    if (g_web) { g_web->noisy = g_noisy; g_web->nfloor = 0.0; }
+}
+
 EMSCRIPTEN_KEEPALIVE void audin_web_feed(const float *lr, int frames)
 {
     if (g_web && lr && frames > 0)
@@ -36,6 +45,7 @@ EMSCRIPTEN_KEEPALIVE void audin_web_feed(const float *lr, int frames)
 int audin_web_open(audin_t *a)
 {
     g_web = a;
+    a->noisy = g_noisy;
     audin_set_rate(a, g_rate);
     jzp_printf("audio-in: listening to the web page (%d Hz)\n", g_rate);
     return 0;

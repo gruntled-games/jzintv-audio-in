@@ -22,7 +22,7 @@ echo "== Browser version: Chroma Organ ($ROM), emcc $(emcc --version | head -1 |
 LF="--shell-file $ROOT/web/shell.html"
 LF="$LF --embed-file $ROOT/chroma_organ/$ROM@/chroma.rom"
 LF="$LF -sEXPORTED_RUNTIME_METHODS=FS,HEAPF32"
-LF="$LF -sEXPORTED_FUNCTIONS=_main,_malloc,_audin_web_feed,_audin_web_rate,_web_start"
+LF="$LF -sEXPORTED_FUNCTIONS=_main,_malloc,_audin_web_feed,_audin_web_rate,_audin_web_noisy,_web_start"
 # The program goes inside the page rather than in a separate jzintv.wasm, so the page also
 # works when it's opened straight from a folder (browsers won't fetch a .wasm from file://).
 LF="$LF -sSINGLE_FILE=1"

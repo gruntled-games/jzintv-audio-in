@@ -214,7 +214,16 @@ setTimeout(function () { if (!runtimeReady) loadFailed("it's taking too long"); 
 // ---------------------------------------------------------------- listening
 var ac = null, inGain = null, current = null, feedPtr = 0, FEED = 1024;
 function setupAudio() {
+  // One audio context, made during the Play click so every browser lets it
+  // play. SDL (jzIntv's own sound: the intro, the tunes, the jam) uses it
+  // too. jzIntv's sound goes only to the speakers, never into Audio In, and
+  // the microphone is only analysed, never played, so nothing can feed back.
   ac = new (window.AudioContext || window.webkitAudioContext)();
+  Module.SDL2 = Module.SDL2 || {};
+  Module.SDL2.audioContext = ac;
+  ["pointerdown", "keydown"].forEach(function (t) {
+    document.addEventListener(t, function () { if (ac.state !== "running") ac.resume(); }, true);
+  });
   Module._audin_web_rate(ac.sampleRate);
   inGain = ac.createGain();
   var proc = ac.createScriptProcessor(FEED, 2, 2), mute = ac.createGain();
@@ -243,6 +252,7 @@ function stopCurrent() {
 var songNode = null;
 function listen(kind, file) {
   stopCurrent(); listenMsg("");
+  Module._audin_web_noisy(kind === "mic" ? 1 : 0);   // gate out the room's hiss, for the microphone only
   if (kind === "none") { mark("none"); return; }
   if (kind === "mic") {
     navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } })

@@ -1,3 +1,8 @@
+/* Modified by Gruntled Games in November 2026 for jzintv with Audio In: in
+ * the browser build, SDL converts the sound to the browser's format. See
+ * CHANGES.md. Distributed under the GNU GPL, version 2 (COPYING.txt), like
+ * the rest of jzintv.
+ */
 /*
  * ============================================================================
  *  Title:    Sound Interface Abstraction
@@ -612,11 +617,23 @@ int snd_init(snd_t *snd, int rate, char *raw_file,
     wanted->callback = snd_fill;
     wanted->userdata = (void*)snd;
 
+#if defined(__EMSCRIPTEN__)
+    /* Audio In web build: browsers only play float sound, and this file's
+       own conversion is left out of Emscripten builds, so let SDL convert:
+       with NULL it plays exactly what we asked for. */
+    if ( SDL_OpenAudio(wanted, NULL) < 0 )
+    {
+        fprintf(stderr, "snd:  Couldn't open audio: %s\n", SDL_GetError());
+        goto fail;
+    }
+    *actual = *wanted;
+#else
     if ( SDL_OpenAudio(wanted, actual) < 0 )
     {
         fprintf(stderr, "snd:  Couldn't open audio: %s\n", SDL_GetError());
         goto fail;
     }
+#endif
 
     /* -------------------------------------------------------------------- */
     /*  If we get a different format, complain and set up an AudioCVT.      */

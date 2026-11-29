@@ -31,7 +31,11 @@ and only offers LINE IN when both words match.
 
 ## How the numbers behave
 - **Levels** are measured against the recent peak (automatic gain), so quiet and loud sources
-  both use the full 0-255 range. `--audio-in-agc=0` turns that off.
+  both use the full 0-255 range. `--audio-in-agc=0` turns that off. Nothing quieter than -40 dBFS
+  counts as full volume.
+- **Microphones and other input devices** hear the room too, so for them Audio In learns the
+  background noise (hiss, a fan) and treats it as silence: anything within 6 dB of it, or below
+  -54 dBFS, reads as 0. A file or the computer's own sound skips this, since it has no room noise.
 - **Notes** come from zero crossings, so they're clearest for a single melody line or a solo
   instrument. Busy mixes still give a note, but it wanders.
 - **BEAT** ticks when the overall loudness jumps well above its recent average, at most about

@@ -64,6 +64,9 @@ typedef struct audin_t
     double      lp_low, lp_hi;      /* one-pole filter states                */
     double      a_low, a_hi;        /* their coefficients                    */
     double      agc;                /* recent peak RMS                       */
+    double      nfloor;             /* background noise RMS (slow minimum)   */
+    int         noisy;              /* 1 = a microphone or other input: gate */
+                                    /*     out its background noise          */
     int         agc_on;
     double      e_avg;              /* slow energy average (beat detection)  */
     int         since_beat;
