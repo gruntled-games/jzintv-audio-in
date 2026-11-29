@@ -44,6 +44,9 @@ WARNS=(WARN="-Wall -W -Wshadow -Wpointer-arith $OLDC" WARNXX="-Wall -W -Wshadow 
 run_make() {    # run_make <makefile> <target> [VAR=value...]
     local mf="$1" target="$2"; shift 2
     make -f "$mf" "${WARNS[@]}" GNU_READLINE=0 "$@" clean >/dev/null 2>&1 || true
+    # "make clean" misses a few platform-only objects (gfx_sdl2_osx.o on
+    # macOS), and the Mac build compiles twice, once per chip
+    find . \( -name '*.o' -o -name '*.a' \) -delete
     if ! make -f "$mf" "${WARNS[@]}" GNU_READLINE=0 "$@" -j"$NCPU" "$target" >> "$LOG" 2>&1; then
         echo "   Building $target failed. The compiler's messages are in dist/build_log.txt:"
         grep -n -i "error" "$LOG" | tail -15
@@ -55,9 +58,12 @@ echo "== jzintv-audio-in ($PLATFORM)"
 cd "$SRC"
 case "$PLATFORM" in
 windows)
-    run_make Makefile.w32_sdl2 ../bin/jzintv.exe AUDIN_WINLOOP=1 SDL2_CFLAGS="$SDLCF"
+    # Makefile.w32_sdl2 passes SDL2_CFLAGS only when linking, so the include
+    # folders go in EXTRA, which every compile uses
+    WININC="-I$SDLP/include -I$SDLP/include/SDL2"
+    run_make Makefile.w32_sdl2 ../bin/jzintv.exe AUDIN_WINLOOP=1 SDL2_CFLAGS="$SDLCF" EXTRA="$WININC"
     cp ../bin/jzintv.exe "$OUT/jzintv-audio-in.exe"
-    run_make Makefile.w32_sdl2 ../bin/as1600.exe AUDIN_WINLOOP=1 SDL2_CFLAGS="$SDLCF"
+    run_make Makefile.w32_sdl2 ../bin/as1600.exe AUDIN_WINLOOP=1 SDL2_CFLAGS="$SDLCF" EXTRA="$WININC"
     cp ../bin/as1600.exe "$OUT/as1600.exe"
     ;;
 linux)
