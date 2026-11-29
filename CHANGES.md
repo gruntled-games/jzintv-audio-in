@@ -1,6 +1,7 @@
 # Changes
 
 ## r5
+- **Bigger window:** the Chroma Organ launchers open a 1024x768 window (jzintv's `-z3`).
 - **Clearer first run:** if the BIOS files are missing, the launchers say so in plain words and
   show which folder to put them in.
 - **Self-test in every build:** each system's build runs the program with the test WAV and checks

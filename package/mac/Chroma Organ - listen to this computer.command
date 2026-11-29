@@ -13,4 +13,4 @@ if ! have exec.bin || ! have grom.bin; then
     read -r -p "Press Return to close."
     exit 1
 fi
-./bin/jzintv-audio-in --audio-in=system "chroma_organ/@ROM@" || read -r -p "Press Return to close."
+./bin/jzintv-audio-in -z3 --audio-in=system "chroma_organ/@ROM@" || read -r -p "Press Return to close."

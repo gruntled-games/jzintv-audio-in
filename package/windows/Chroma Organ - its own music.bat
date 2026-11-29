@@ -16,5 +16,5 @@ if defined MISSING (
     pause
     exit /b 1
 )
-bin\jzintv-audio-in.exe "chroma_organ\@ROM@"
+bin\jzintv-audio-in.exe -z3 "chroma_organ\@ROM@"
 if errorlevel 1 pause

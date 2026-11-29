@@ -40,8 +40,8 @@ buttons play along. Either hand controller works. In jzintv the controllers
 are on your keyboard (or a gamepad): the key map is in
 extras/jzintv manual.txt.
 
-F9 switches to full screen (good on a big TV), PgUp/PgDn change the volume,
-and F1 quits.
+The launchers open a 1024x768 window. F9 switches to full screen (good on a
+big TV), PgUp/PgDn change the volume, and F1 quits.
 
 
 FIRST TIME ON A MAC
