@@ -194,12 +194,22 @@ function takeFiles(list) {
 })();
 
 // ---------------------------------------------------------------- the emulator
+function loadFailed(why) {
+  if (runtimeReady) return;
+  var l = document.getElementById("loading");
+  l.style.display = ""; l.style.color = "var(--bad)";
+  l.textContent = "Chroma Organ couldn't load" + (why ? " (" + why + ")" : "") + ". Try reloading the page" +
+    (location.protocol === "file:" ? ", or open it from a web server instead of straight from a folder." : ", or another browser.");
+}
 var Module = {
   canvas: document.getElementById("canvas"),
   print: function (t) { console.log(t); },
   printErr: function (t) { console.warn(t); },
-  onRuntimeInitialized: function () { runtimeReady = true; showBios(); }
+  onRuntimeInitialized: function () { runtimeReady = true; showBios(); },
+  onAbort: function (what) { loadFailed(String(what || "").slice(0, 120)); }
 };
+window.addEventListener("error", function (e) { if (!runtimeReady) loadFailed(e.message); });
+setTimeout(function () { if (!runtimeReady) loadFailed("it's taking too long"); }, 30000);
 
 // ---------------------------------------------------------------- listening
 var ac = null, inGain = null, current = null, feedPtr = 0, FEED = 1024;

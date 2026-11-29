@@ -1,6 +1,6 @@
 #!/bin/bash
 # build_web.sh [version] -- builds the browser version of Chroma Organ:
-#   dist/jzintv-audio-in-<version>-web/  (index.html, jzintv.js, jzintv.wasm)
+#   dist/jzintv-audio-in-<version>-web/  (index.html and jzintv.js)
 #   and the same as a .zip, ready for itch.io ("played in the browser").
 # Needs Emscripten (emcc on the PATH; see BUILDING.md). The visitor loads
 # their own BIOS in the page; Chroma Organ is built in.
@@ -22,6 +22,9 @@ LF="--shell-file $ROOT/web/shell.html"
 LF="$LF --embed-file $ROOT/chroma_organ/$ROM@/chroma.rom"
 LF="$LF -sEXPORTED_RUNTIME_METHODS=FS,HEAPF32"
 LF="$LF -sEXPORTED_FUNCTIONS=_main,_malloc,_audin_web_feed,_audin_web_rate,_web_start"
+# The program goes inside jzintv.js rather than in a separate jzintv.wasm, so the page also
+# works when it's opened straight from a folder (browsers won't fetch a .wasm from file://).
+LF="$LF -sSINGLE_FILE=1"
 
 cd "$SRC"
 make -f Makefile.emscripten_sdl2 clean >/dev/null 2>&1 || true
@@ -36,7 +39,8 @@ fi
 rm -rf "$OUT" "$OUT.zip"
 mkdir -p "$OUT"
 cp ../bin/jzintv.html "$OUT/index.html"
-cp ../bin/jzintv.js ../bin/jzintv.wasm "$OUT/"
+cp ../bin/jzintv.js "$OUT/"
+[ -f ../bin/jzintv.wasm ] && cp ../bin/jzintv.wasm "$OUT/" || true
 cd "$ROOT/dist"
 if command -v zip >/dev/null; then
     (cd "$NAME" && zip -qr -X "../$NAME.zip" .)     # index.html at the top, as itch.io wants
